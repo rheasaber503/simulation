@@ -25,3 +25,8 @@ if ($source.Count -eq 1) {
 } else {
     Write-Output "URDF trouvés dans Downloads = $($source.Count)"
 }
+
+
+
+urdf to mjcf (xml)
+python -c "import mujoco; model = mujoco.MjModel.from_xml_path('burger_mujoco.urdf'); mujoco.mj_saveLastXML('burger.xml', model)"
