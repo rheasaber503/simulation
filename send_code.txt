@@ -1,0 +1,27 @@
+$source = @(Get-ChildItem "$env:USERPROFILE\Downloads" -Recurse -File -Filter turtlebot3_burger.urdf)
+$source | Select-Object -ExpandProperty FullName
+
+if ($source.Count -eq 1) {
+    Set-Location -LiteralPath $source[0].Directory.Parent.FullName
+
+    $urdf = Get-Content .\urdf\turtlebot3_burger.urdf -Raw
+    $urdf = $urdf.Replace('package://turtlebot3_description/', '')
+    $urdf = $urdf.Replace('${namespace}', '')
+    $urdf = $urdf -replace '<xacro:(arg|property)\b[^>]*?/\s*>', ''
+    $urdf = $urdf -replace '(<robot\b[^>]*>)', '$1<mujoco><compiler strippath="false" discardvisual="false"/></mujoco>'
+    Set-Content .\burger_mujoco.urdf -Value $urdf -Encoding UTF8
+
+    $missing = @(([xml]$urdf).SelectNodes('//mesh[@filename]') |
+        ForEach-Object { $_.GetAttribute('filename') } |
+        Sort-Object -Unique |
+        Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+
+    if ($missing.Count -eq 0) {
+        python -m mujoco.viewer --mjcf=.\burger_mujoco.urdf
+    } else {
+        Write-Output "Meshes introuvables dans $PWD"
+        $missing
+    }
+} else {
+    Write-Output "URDF trouvés dans Downloads = $($source.Count)"
+}
